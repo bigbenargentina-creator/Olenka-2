@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rellenar planilla desde la nube</title>
+<style>
+:root{--bg:#12131f;--card:#1c1e30;--card2:#25283f;--fg:#ecebf5;--mut:#9a9cb8;--ac:#e0b24a;--bd:#2f3350;--ok:#22c55e;--warn:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:5px;padding:10px 10px;background:var(--card);border-bottom:1px solid var(--bd)}
+h1{flex:1;font-size:17px;margin:0}
+.est{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--bd);border-radius:20px;background:var(--card2);color:var(--mut);font-size:13px;padding:7px 12px}
+.est.ok{color:var(--ok);border-color:var(--ok)}.est.mal{color:var(--warn);border-color:var(--warn)}
+main{max-width:760px;margin:0 auto;padding:12px 14px 40px}
+details,.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin:10px 0}
+summary{cursor:pointer;color:var(--ac);font-weight:600}
+label{display:block;color:var(--mut);font-size:13px;margin-top:8px}
+input[type=text],input[type=password]{width:100%;padding:11px;margin-top:3px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg);font-size:15px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{flex:1;min-width:130px;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--card2);color:var(--fg);font-size:15px;cursor:pointer}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#12131f;font-weight:700}
+.btn:disabled{opacity:.5}
+.nota{color:var(--mut);font-size:14px;line-height:1.45;margin:8px 0}.err{color:var(--warn)}.ok{color:var(--ok)}
+h2{font-size:16px;color:var(--ac);margin:22px 0 4px;border-bottom:1px solid var(--bd);padding-bottom:4px}
+.it{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin:8px 0}
+.it.falta{border-color:var(--warn)}
+.it .t{font-weight:600;font-size:15px}.it .s{font-size:12px;color:var(--mut);margin:2px 0 6px}
+.asp{font-size:13px;color:var(--mut);margin:4px 0 4px 8px}
+[hidden]{display:none!important}
+.ov{position:fixed;inset:0;background:#000a;z-index:30}.dm{width:78%;max-width:320px;height:100%;background:var(--card);padding:14px;display:flex;flex-direction:column;gap:10px}.dm .btn{text-align:left;flex:none}
+.hb{border:1px solid var(--bd);border-radius:20px;background:var(--card2);color:var(--fg);font-size:14px;padding:6px 8px;cursor:pointer}
+.hb span{color:var(--ac);font-weight:700}
+h1{min-width:0;overflow:hidden;white-space:nowrap;font-size:15px}
+.rv{white-space:pre-wrap;font-size:14px;line-height:1.5;margin:4px 0}
+mark{background:#f59e0b33;color:var(--fg);border-bottom:2px solid var(--warn);border-radius:3px;padding:0 2px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:1px solid var(--ac);border-radius:16px;background:var(--card2);color:var(--ac);padding:8px 12px;font-size:14px;cursor:pointer}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:20;max-width:90%;text-align:center}#toast.show{opacity:1}
+textarea{width:100%;min-height:110px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit;font-size:14px;line-height:1.45;resize:vertical}
+</style>
+</head>
+<body>
+<header><button class="hb" id="bmenu">☰</button><h1>Rellenar planilla</h1><button class="hb" id="brev" hidden>⚠ <span id="nrev">0</span></button><button class="hb" id="bgua" hidden>💾 <span id="ngua">0</span></button><button class="hb" id="bpar" hidden>🔁 <span id="npar">0</span></button><button class="est" id="est">…</button></header>
+<main>
+<div id="vPlan">
+<details id="cfg"><summary>☁ Conexión con la nube</summary>
+  <label>Dirección de informes</label><input type="text" id="url">
+  <label>Contraseña</label><input type="password" id="tok">
+  <div class="btns"><button class="btn" id="gcfg">Guardar y probar</button></div>
+</details>
+<div class="box">
+  <label>1) Planilla de la otra app (.json)</label>
+  <input type="file" id="file" accept=".json,application/json">
+  <div class="btns"><button class="btn pri" id="go" disabled>2) Rellenar desde la nube</button></div>
+  <p class="nota" id="res"></p>
+</div>
+<div id="out" class="btns" hidden>
+  <button class="btn pri" id="bjson">⬇ Planilla rellenada (.json)</button>
+  <button class="btn" id="bdoc">⬇ Word (.docx)</button>
+</div>
+<div id="lista"></div>
+</div>
+<div id="vRev" hidden></div>
+<div id="vConf" hidden></div>
+<div id="vLst" hidden></div>
+<div id="toast"></div>
+</main>
+<script src="db.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3500); }
+const h = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); k.flat().forEach(x => x != null && e.append(x)); return e; };
+const SIG = ['aries','tauro','geminis','cancer','leo','virgo','libra','escorpio','sagitario','capricornio','acuario','piscis'];
+// id de la otra app -> nombre usado en las claves de la nube (Rahu = Nodo Norte, Ketu = Nodo Sur)
+const AST = { Sun:'sol', Moon:'luna', Mercury:'mercurio', Venus:'venus', Mars:'marte', Jupiter:'jupiter', Saturn:'saturno', Uranus:'urano', Neptune:'neptuno', Pluto:'pluton', Rahu:'nodo-norte', Ketu:'nodo-sur', Ceres:'ceres', Juno:'juno', Vesta:'vesta', Pallas:'palas', Hygiea:'hygiea', Lilith:'lilith', Selene:'selene' };
+const claveNube = i => i.clave_nube;
+// Astros con "partes" (Mercurio, Venus): cada aparición en la planilla usa una parte distinta, (la 1.ª viene de la nube; las demás, del disco local)
+function asignar(){
+  const mx = partesCfg(), cont = {};
+  P.instrucciones.map((i, n) => [i, n]).filter(([i]) => i.accion === 'rellenar_con_base')
+    .sort((a, b) => a[0].desde.localeCompare(b[0].desde) || a[1] - b[1]).forEach(([i]) => {
+      const b = `${AST[i.astro_id]}-${SIG[i.signo_n - 1]}-${i.casa}`, m = mx[AST[i.astro_id]] || 1;
+      i.clave_nube = b; i.maxp = m; i.v = m > 1; i.parte = i.v ? (cont[b] = (cont[b] || 0) + 1) : 1;
+    });
+}
+const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fch = s => { const [a, m, d] = s.split('-'); return `${+d} ${MES[m - 1]} ${a}`; };
+const rango = i => i.desde === i.hasta ? fch(i.desde) : `${fch(i.desde)} → ${fch(i.hasta)}`;
+const ASP = { conjuncion:'conjunción', oposicion:'oposición', cuadratura:'cuadratura', trigono:'trígono', sextil:'sextil' };
+
+// ---- Conexión (misma clave de almacenamiento que "Mis Informes Astrológicos") ----
+const cfg = () => { try { return JSON.parse(localStorage.getItem('cfg_informes')) || {}; } catch { return {}; } };
+$('#url').value = cfg().url || 'https://informes-astro.astro05052026.workers.dev';
+$('#tok').value = cfg().token || '';
+function setEst(ok, m){ const b = $('#est'); b.className = 'est ' + (ok ? 'ok' : 'mal'); b.textContent = ok ? '🌐' : '⚠ ' + m; b.title = ok ? 'Conectado a la nube' : m; }
+async function nube(ruta, op = {}){
+  const c = { url: $('#url').value.trim(), token: $('#tok').value.trim() };
+  if (!c.url || !c.token) throw new Error('falta dirección o contraseña');
+  let r, falla;
+  for (let n = 0; n < 2 && !r; n++){   // un reintento automático si la red falla un instante
+    const ab = new AbortController(), tm = setTimeout(() => ab.abort(), op.espera || 30000);
+    try { r = await fetch(c.url.replace(/\/$/, '') + ruta, { signal: ab.signal, method: op.method || 'GET', body: op.body, headers: { Authorization: 'Bearer ' + c.token, 'Content-Type': 'application/json' } }); }
+    catch (e){ falla = e; if (e.name === 'AbortError') break; if (n === 0) await new Promise(ok => setTimeout(ok, 1500)); }
+    finally { clearTimeout(tm); }
+  }
+  if (!r) throw new Error(falla && falla.name === 'AbortError' ? 'la nube no responde (tardó demasiado)' : navigator.onLine === false ? 'el celular no tiene internet' : 'la nube no respondió bien (falla momentánea o límite de Cloudflare)');
+  if (r.status === 401) throw new Error('la contraseña no coincide');
+  if (r.status === 404) return null;
+  if (r.status === 405){ const e = new Error('405'); e.c = 405; throw e; }
+  if (!r.ok) throw new Error('error ' + r.status);
+  return r.status === 204 ? null : r.json().catch(() => ({}));
+}
+let modoUno = null, lista = null, listaProm = null, estadoQ = '', QX = null;
+async function uno(k){
+  if (modoUno !== false){
+    try { const r = await nube('/informes/' + k); modoUno = true; return r; }
+    catch (e){ if (e.c === 405) modoUno = false; else throw e; }
+  }
+  // Worker simple: la lista completa se pide UNA sola vez y se comparte entre todos los pedidos simultáneos
+  if (!lista){ listaProm ||= nube('/informes', { espera: 60000 }).then(l => (lista = l || {})).finally(() => { listaProm = null; }); await listaProm; }
+  return lista[k] || null;
+}
+$('#gcfg').onclick = async () => {
+  try { localStorage.setItem('cfg_informes', JSON.stringify({ url: $('#url').value.trim(), token: $('#tok').value.trim() })); } catch {}
+  try { await uno('prueba-conexion'); setEst(true); } catch (e){ setEst(false, e.message); }
+};
+if (cfg().token){ $('#cfg').open = false; $('#gcfg').click(); } else { $('#cfg').open = true; setEst(false, 'falta la clave'); }
+
+// ---- Planilla ----
+let P = null, T = {};
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    P = JSON.parse(await f.text());
+    if (!Array.isArray(P.instrucciones)) throw 0;
+    asignar();
+    const n = P.instrucciones.filter(i => i.accion === 'rellenar_con_base').length;
+    $('#res').className = 'nota'; $('#res').textContent = `Planilla cargada: ${P.informe?.inicio || ''} → ${P.informe?.fin || ''} · ${n} campos para rellenar desde la nube.`;
+    $('#go').disabled = false; T = {}; $('#lista').innerHTML = ''; $('#out').hidden = true; $('#brev').hidden = $('#bgua').hidden = $('#bpar').hidden = true; R = {}; ENC = {}; ver('Plan');
+  } catch { P = null; $('#go').disabled = true; $('#res').className = 'nota err'; $('#res').textContent = 'Ese archivo no parece una planilla válida.'; }
+};
+
+$('#go').onclick = async () => {
+  const b = $('#go'); b.disabled = true; $('#res').className = 'nota'; $('#res').textContent = 'Trayendo informes de la nube…'; sinRed = '';
+  const base = P.instrucciones.filter(i => i.accion === 'rellenar_con_base');
+  const claves = [...new Set(base.map(claveNube))], enc = {};
+  try {
+    for (let n = 0; n < claves.length; n += 8)
+      await Promise.all(claves.slice(n, n + 8).map(async k => { const r = await uno(k); enc[k] = r ? r.texto : ''; }));
+    setEst(true);
+  } catch (e){ setEst(false, e.message); sinRed = e.message; }
+  try { await cargarLocal(enc); } catch (e){ b.disabled = false; $('#res').className = 'nota err'; return $('#res').textContent = 'No se pudo leer el disco local: ' + e.message + '.'; }
+  T = {};
+  P.instrucciones.forEach(i => { if (i.campo) T[i.campo] = i.accion === 'rellenar_con_base' ? (i.v ? parteRaw(i) : (enc[claveNube(i)] || locV1(claveNube(i)))) : ''; });
+  ENC = enc; contar(); if (sinRed) $('#res').textContent = '⚠ Sin la nube (' + sinRed + '): se usa lo guardado en el dispositivo. ' + $('#res').textContent;
+  b.disabled = false; $('#out').hidden = false; dibujar(); $('#brev').hidden = $('#bgua').hidden = $('#bpar').hidden = false; actualizar();
+};
+
+let LV = [], LOC = {}, sinRed = '';
+const locV1 = k => (LV.find(v => v.k === k && v.n === 1) || {}).texto || '';
+// Parte 1 = informe de la nube; partes 2, 3… = versiones del disco local (lo local manda si existe)
+async function cargarLocal(enc){
+  LV = await DB.all('vers'); PT = {};
+  new Set(P.instrucciones.filter(i => i.v).map(i => i.clave_nube)).forEach(b => {
+    const a = [enc[b] || ''];
+    LV.filter(v => v.k === b).forEach(v => { while (a.length < v.n) a.push(''); a[v.n - 1] = v.texto; });
+    PT[b] = a;
+  });
+  PT0 = clon(PT);
+}
+async function guardarLocal(k, t, motivo){ const n = ENC[k] ? await DB.sig(k) : 1; await DB.guardarVer(k, n, t); LOC[k] = t; toast(`${k}: ${motivo} → guardado en el disco local` + (n > 1 ? ` como v${n}` : '')); }
+let ENC = {}, R = {}, IGN = new Set(), SEL = null, D = {}, RG = null, PT = {}, PT0 = {}, VR = [];
+const claves = () => [...new Set(P.instrucciones.filter(i => i.accion === 'rellenar_con_base' && !i.v).map(claveNube))];
+const faltantes = () => claves().filter(k => !ENC[k]);
+const vacios = () => faltantes().filter(k => !(R[k] || []).some(e => (T[e.i.campo] || '').trim()));
+const QP = 'quiron-aries-4';   // partes de Mercurio/Venus: { "mercurio-leo-2": ["parte 1", "parte 2"], ... }
+const clon = o => JSON.parse(JSON.stringify(o));
+const parteRaw = i => (PT[i.clave_nube] || [])[i.parte - 1] || '';
+const parteTxt = i => i.parte > i.maxp ? '' : parteRaw(i).trim();
+const normP = a => JSON.stringify((a || []).map(x => (x || '').trim()));
+const pendP = () => Object.keys(PT).filter(b => normP(PT[b]) !== normP(PT0[b]) && (PT[b] || []).some(x => (x || '').trim()));
+function setParte(i, v){ const a = PT[i.clave_nube] ||= []; while (a.length < i.parte) a.push(''); a[i.parte - 1] = v; T[i.campo] = v; }
+function pintarV(e){
+  const i = e.i, ok = parteTxt(i);
+  e.card.className = 'it' + (ok ? '' : ' falta');
+  e.sub.textContent = ok ? `🔁 parte ${i.parte} · ${i.clave_nube}` : `⚠ error: falta la parte ${i.parte} de ${i.clave_nube} · completala en 🔁` + (i.parte > i.maxp ? ` (supera el máximo de ${i.maxp})` : '');
+}
+const refrescarV = () => VR.forEach(e => { e.ta.value = parteRaw(e.i); T[e.i.campo] = e.ta.value; pintarV(e); });
+function contar(){
+  const base = P.instrucciones.filter(i => i.accion === 'rellenar_con_base'), f = faltantes(), nv = base.filter(i => i.v && !parteTxt(i)).length;
+  $('#res').className = 'nota' + (f.length || nv ? '' : ' ok');
+  $('#res').textContent = `${base.filter(i => i.v ? parteTxt(i) : ENC[claveNube(i)]).length} de ${base.length} campos completos. ` + (f.length ? `Faltan ${f.length} informes: ${f.join(', ')}. ` : '') + (nv ? `Faltan ${nv} partes (ícono 🔁).` : '') + (f.length || nv ? '' : 'No falta nada ✅');
+}
+const ver = (v, sc = true) => { ['Plan', 'Rev', 'Conf', 'Lst'].forEach(n => $('#v' + n).hidden = n !== v); if (sc) scrollTo(0, 0); };
+const tit = i => `${i.astro} · Casa ${i.casa} · ${i.signo}` + (i.maxp > 1 ? ' · parte ' + i.parte : '');
+const txtDe = k => T[R[k][0].i.campo] || '';
+const pend = () => Object.keys(R).filter(k => { const t = txtDe(k).trim(); return t && t !== (ENC[k] || '').trim() && LOC[k] !== t; });
+function sync(k, txt, salvo){ R[k].forEach(x => { T[x.i.campo] = txt; if (x.ta !== salvo) x.ta.value = txt; pintar(x); }); }
+function pintar(e){
+  const i = e.i, k = claveNube(i), txt = (T[i.campo] || '').trim(), enNube = !!ENC[k], cambio = txt && txt !== (ENC[k] || '').trim();
+  e.card.className = 'it' + (!enNube && !txt ? ' falta' : '');
+  e.sub.textContent = enNube ? '☁ ' + k + (cambio ? ' · cambios pendientes' : '') : '⚠ falta en la nube: ' + k + (txt ? ' · pendiente de guardar' : '');
+}
+
+// ---- Lista de palabras a revisar (se edita desde la pantalla ⚠) ----
+const LISTA0 = String.raw`cabe destacar = Ten en cuenta que | Presta atención a que | Algo a tener en cuenta
+es fundamental = es importante | es clave | conviene
+en última instancia = en definitiva | al final
+danza cósmica = movimiento de los astros | juego de energías
+tapiz = entramado | trama
+equilibrio = estabilidad | armonía | punto medio
+adquiere = da | suma | obtiene
+adquieres = das | sumas | obtienes
+pide = requiere | necesita | exige
+pides = requieres | necesitas | exiges
+pedir = requerir | necesitar | exigir
+ganas de = deseo de | impulso de | interés por
+ganas = obtienes | consigues | logras
+navegar = recorrer | atravesar | transitar
+desentrañar = descifrar | comprender | aclarar
+invita a = te lleva a | propone | te anima a
+multifacético = variado | complejo
+resonar = coincidir | sintonizar
+empoderar = fortalecer | dar fuerza
+vos = tú
+tenés = tienes
+querés = quieres
+podés = puedes
+sabés = sabes
+sos = eres
+hacés = haces
+ponés = pones
+decís = dices
+sentís = sientes
+venís = vienes
+prestá = presta
+mirá = mira
+cuidá = cuida
+evitá = evita
+/(?:Sol|Luna|Mercurio|Venus|Marte|Júpiter|Saturno|Urano|Neptuno|Plutón|Rahu|Ketu) en aspecto/
+/aspecto con/
+/\*+|#+|—/`;
+const ASTROS0 = 'Sol\nLuna\nMercurio\nVenus\nMarte\nJúpiter\nSaturno\nUrano\nNeptuno\nPlutón\nRahu\nKetu\nNodo Norte\nNodo Sur\nCeres\nJuno\nVesta\nPalas\nHygiea\nLilith\nSelene';
+const PARTES0 = 'mercurio = 4\nvenus = 2';
+const EDS = {
+  palabras: { t: '📝 Palabras y sinónimos', k: 'lista_rev', d: LISTA0, ay: 'Una por línea: palabra o frase = opción 1 | opción 2. Sin " = " solo se marca. Entre barras /…/ es un patrón.' },
+  astros: { t: '🪐 Astros que no deben aparecer', k: 'lista_astros', d: ASTROS0, ay: 'Un nombre por línea. Si aparece en un informe, se marca como error en ⚠ y en 💾. Agregá los que falten.' },
+  partes: { t: '🔀 Partes por astro', k: 'lista_partes', d: PARTES0, ay: 'astro = cantidad máxima de partes (en minúscula y sin tildes, como en la clave). Esos astros se completan en el ícono 🔁: cada aparición en la planilla usa una parte distinta, (la 1.ª viene de la nube; las demás, del disco local).' }
+};
+const getL = e => { let v = null; try { v = localStorage.getItem(EDS[e].k); } catch {} return v ?? EDS[e].d; };
+const partesCfg = () => Object.fromEntries(getL('partes').split('\n').map(l => l.split('=').map(x => x.trim())).filter(a => a[0] && +a[1] > 0).map(a => [a[0], +a[1]]));
+const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const reglas = () => RG ||= [...getL('palabras').split('\n').map(l => l.trim()).filter(Boolean).map((raw, n) => {
+  const p = raw.indexOf(' = '), k = (p < 0 ? raw : raw.slice(0, p)).trim(), o = p < 0 ? [] : raw.slice(p + 3).split('|').map(x => x.trim()).filter(Boolean);
+  try {
+    const re = k.length > 2 && k[0] === '/' && k.endsWith('/') ? new RegExp(k.slice(1, -1), 'giu')
+      : new RegExp((/^\p{L}/u.test(k) ? '(?<![\\p{L}\\p{N}])' : '') + reEsc(k) + (/\p{L}$/u.test(k) ? '(?![\\p{L}\\p{N}])' : ''), 'giu');
+    return { n, k, o, re, raw };
+  } catch { return null; }
+}).filter(Boolean), ...[getL('astros').split('\n').map(x => x.trim()).filter(Boolean)].filter(a => a.length)
+  .map(a => ({ n: 'astro', k: 'astros', o: [], astro: true, re: new RegExp('(?<![\\p{L}\\p{N}])(?:' + a.map(reEsc).join('|') + ')(?![\\p{L}\\p{N}])', 'giu') }))];
+function marcas(k, txt){
+  const out = [];
+  reglas().forEach(r => { if (!IGN.has(k + '|' + r.n)) for (const m of txt.matchAll(r.re)) if (m[0]) out.push({ ini: m.index, fin: m.index + m[0].length, t: m[0], r }); });
+  out.sort((a, b) => a.ini - b.ini || b.fin - a.fin);
+  const f = []; let ult = -1; out.forEach(m => { if (m.ini >= ult){ f.push(m); ult = m.fin; } }); return f;
+}
+const caso = (o, n) => /^\p{Lu}/u.test(o) ? n[0].toUpperCase() + n.slice(1) : n[0].toLowerCase() + n.slice(1);
+function actualizar(){
+  $('#ngua').textContent = pend().length + pendP().length; $('#nrev').textContent = Object.keys(R).reduce((a, k) => a + marcas(k, txtDe(k)).length, 0);
+  $('#npar').textContent = (P?.instrucciones || []).filter(i => i.v && !parteTxt(i)).length;
+}
+function aplicar(k, m, op){
+  const t = txtDe(k);
+  sync(k, (t.slice(0, m.ini) + (op == null ? '' : caso(m.t, op)) + t.slice(m.fin)).replace(/ {2,}/g, ' '), null);
+  SEL = null; actualizar(); pantallaRev(true);
+}
+
+// ---- Pantalla ⚠ Revisar (opcional: corregir palabras marcadas, como en Word) ----
+function pantallaRev(keep){
+  const V = $('#vRev'); V.innerHTML = ''; ver('Rev', !keep);
+  V.append(h('div', { className: 'btns' }, h('button', { className: 'btn', textContent: '← Volver a la planilla', onclick: () => ver('Plan') }), h('button', { className: 'btn', textContent: '☰ Listas', onclick: abrirMenu })));
+  let n = 0;
+  Object.keys(R).forEach(k => {
+    const t = txtDe(k), ms = marcas(k, t); if (!ms.length) return; n++;
+    const card = h('div', { className: 'it' }, h('div', { className: 't', textContent: tit(R[k][0].i) }), h('div', { className: 's', textContent: k }));
+    const box = h('div', { className: 'rv' }); let p = 0;
+    ms.forEach(m => {
+      box.append(t.slice(p, m.ini), h('mark', { textContent: m.t, onclick: () => { SEL = SEL && SEL.k === k && SEL.ini === m.ini ? null : { k, ini: m.ini }; pantallaRev(true); } }));
+      p = m.fin;
+    });
+    box.append(t.slice(p)); card.append(box);
+    const s = ms.find(m => SEL && SEL.k === k && SEL.ini === m.ini);
+    if (s){
+      const ch = h('div', { className: 'chips' });
+      s.r.o.forEach(o => ch.append(h('button', { className: 'chip', textContent: caso(s.t, o), onclick: () => aplicar(k, s, o) })));
+      ch.append(h('button', { className: 'chip', textContent: 'Quitar', onclick: () => aplicar(k, s, null) }),
+        h('button', { className: 'chip', textContent: 'Dejar así', onclick: () => { IGN.add(k + '|' + s.r.n); SEL = null; actualizar(); pantallaRev(true); } }));
+      ch.append(h('button', { className: 'chip', textContent: '＋ Otra…', onclick: () => nueva(k, s) }));
+      card.append(ch);
+    }
+    V.append(card);
+  });
+  if (!n) V.append(h('p', { className: 'nota ok', textContent: 'Sin advertencias ✅' }));
+}
+// Escribir una opción nueva en el momento; si es una palabra de tu lista, se puede guardar como opción para la próxima
+function nueva(k, m){
+  const x = (prompt('Escribí el texto que va en lugar de “' + m.t + '”:') || '').trim(); if (!x) return;
+  if (m.r.raw && confirm('¿Guardar “' + x + '” como opción nueva para esta palabra, para las próximas veces?')){
+    const L = getL('palabras').split('\n').map(l => l.trim() === m.r.raw ? (l.includes(' = ') ? l + ' | ' + x : l + ' = ' + x) : l).join('\n');
+    try { localStorage.setItem('lista_rev', L); } catch {} RG = null;
+  }
+  aplicar(k, m, x);
+}
+
+// ---- Menú ☰ y editor de listas ----
+function pantallaLst(e){
+  const E = EDS[e], V = $('#vLst'), ta = h('textarea', { value: getL(e) }); V.innerHTML = ''; ver('Lst'); ta.style.minHeight = '320px';
+  V.append(h('h2', { textContent: E.t }), h('p', { className: 'nota', textContent: E.ay }), ta, h('div', { className: 'btns' },
+    h('button', { className: 'btn pri', textContent: 'Guardar', onclick: () => {
+      try { localStorage.setItem(E.k, ta.value); } catch {} RG = null; IGN.clear();
+      if (e === 'partes' && P){
+        asignar(); R = {}; ENC = {}; $('#lista').innerHTML = ''; $('#out').hidden = true; $('#brev').hidden = $('#bgua').hidden = $('#bpar').hidden = true;
+        $('#res').className = 'nota'; $('#res').textContent = 'Partes actualizadas. Tocá “Rellenar desde la nube” para aplicarlas.'; ver('Plan'); return toast('Partes guardadas');
+      }
+      actualizar(); toast('Guardado');
+    } }),
+    h('button', { className: 'btn', textContent: 'Volver a la inicial', onclick: () => { ta.value = E.d; } }),
+    h('button', { className: 'btn', textContent: '← Volver', onclick: () => ver('Plan') })));
+}
+function abrirMenu(){
+  const o = h('div', { className: 'ov', onclick: () => o.remove() }), m = h('div', { className: 'dm', onclick: ev => ev.stopPropagation() });
+  const it = (t, f) => m.append(h('button', { className: 'btn', textContent: t, onclick: () => { o.remove(); f(); } }));
+  m.append(h('h2', { textContent: 'Variables' }));
+  it('☁ Conexión con la nube', () => { ver('Plan'); $('#cfg').open = true; });
+  it('📝 Palabras y sinónimos', () => pantallaLst('palabras'));
+  it('🪐 Astros que no deben aparecer', () => pantallaLst('astros'));
+  it('🔀 Partes por astro', () => pantallaLst('partes'));
+  o.append(m); document.body.append(o);
+}
+$('#bmenu').onclick = abrirMenu;
+
+// ---- Pantalla 💾 Confirmar (único camino a la nube; los cambios acá son un borrador que se descarta al volver) ----
+function abrirConf(){
+  const ks = pend(), kp = pendP(); if (!ks.length && !kp.length) return toast('No hay cambios para guardar');
+  D = {}; ks.forEach(k => D[k] = txtDe(k).trim());
+  const DP = {}; kp.forEach(b => DP[b] = (PT[b] || []).map(x => (x || '').trim()));
+  const V = $('#vConf'), tot = ks.length + kp.length; V.innerHTML = ''; ver('Conf');
+  const bOk = h('button', { className: 'btn pri', textContent: `Confirmar y guardar (${tot})` }), why = h('p', { className: 'nota err' }), top = h('p', { className: 'nota err' }), avs = {};
+  const astros = k => [...new Set(marcas(k, D[k]).filter(m => m.r.astro).map(m => m.t))];
+  const astrosP = b => [...new Set(DP[b].flatMap((t, n) => marcas(b + '#' + n, t)).filter(m => m.r.astro).map(m => m.t))];
+  const aw = () => [...ks.map(k => [k, astros(k)]), ...kp.map(b => [b + ' (partes)', astrosP(b)])].filter(a => a[1].length);
+  const mal = (n, t) => /[*#]|—/.test(t) ? [n, 'tiene un símbolo de formato (* # —)'] : t.length < 20 ? [n, 'es demasiado corto'] : null;
+  const val = () => {
+    const m = ks.map(k => D[k] ? mal(k, D[k]) : [k, 'está vacío']).find(Boolean) || kp.flatMap(b => DP[b].map((t, n) => t && mal(`${b} (parte ${n + 1})`, t))).find(Boolean);
+    bOk.disabled = !!m; why.textContent = m ? `No se puede guardar: ${m[0]} ${m[1]}. Volvé y corregilo.` : '';
+    const w = aw();
+    top.textContent = w.length ? `⚠ ${w.length} mencionan astros (no deberían): ` + w.map(a => `${a[0]} (${a[1].join(', ')})`).join(' · ') : '';
+    ks.forEach(k => avs[k].textContent = astros(k).length ? '⚠ menciona astros: ' + astros(k).join(', ') : '');
+    kp.forEach(b => avs[b].textContent = astrosP(b).length ? '⚠ menciona astros: ' + astrosP(b).join(', ') : '');
+  };
+  V.append(h('p', { className: 'nota', textContent: `Se van a guardar ${tot} cambio${tot === 1 ? '' : 's'} en la nube: ${ks.length} informe${ks.length === 1 ? '' : 's'} y ${kp.length} grupo${kp.length === 1 ? '' : 's'} de partes. Revisalo y confirmá.` }), top);
+  ks.forEach(k => {
+    const ta = h('textarea', { value: D[k], oninput: () => { D[k] = ta.value.trim(); val(); } });
+    const card = h('div', { className: 'it' }, h('div', { className: 't', textContent: tit(R[k][0].i) }),
+      h('div', { className: 's', textContent: k + (ENC[k] ? ' · reemplaza un informe existente' : ' · informe nuevo') }));
+    if (ENC[k]) card.append(h('details', {}, h('summary', { textContent: 'ver texto anterior' }), h('div', { className: 'rv', textContent: ENC[k] })));
+    avs[k] = h('div', { className: 's err' }); card.append(avs[k], ta); V.append(card);
+  });
+  kp.forEach(b => {
+    const i0 = P.instrucciones.find(i => i.clave_nube === b);
+    const card = h('div', { className: 'it' }, h('div', { className: 't', textContent: tit(i0).replace(/ · parte \d+$/, '') + ' · partes' }), h('div', { className: 's', textContent: b + ' · parte 1 → nube · partes 2 en adelante → disco local' }));
+    avs[b] = h('div', { className: 's err' }); card.append(avs[b]);
+    DP[b].forEach((t, n) => {
+      const ta = h('textarea', { value: t, oninput: () => { DP[b][n] = ta.value.trim(); val(); } });
+      card.append(h('div', { className: 's', textContent: 'Parte ' + (n + 1) }), ta);
+    });
+    V.append(card);
+  });
+  bOk.onclick = async () => {
+    const na = aw().length;
+    if (na && !confirm(`${na} mencionan astros. ¿Guardar igual?`)) return;
+    bOk.disabled = true; let ok = 0, bien = true;
+    for (const k of ks){
+      bOk.textContent = `Guardando ${ok + 1}/${tot}…`;
+      try {
+        await nube('/informes/' + k, { method: 'PUT', body: JSON.stringify({ texto: D[k], updatedAt: Date.now() }) });
+        ENC[k] = D[k]; if (lista) lista[k] = { texto: D[k], updatedAt: Date.now() }; sync(k, D[k], null); ok++;
+      } catch (e){ await guardarLocal(k, D[k], e.message); ok++; }
+    }
+    if (bien && kp.length){
+      bOk.textContent = 'Guardando partes…';
+      try {
+        for (const b of kp) for (let n = 0; n < DP[b].length; n++){
+          const t = DP[b][n]; if (!t || t === ((PT0[b] || [])[n] || '').trim()) continue;
+          if (n === 0){ try { await nube('/informes/' + b, { method: 'PUT', body: JSON.stringify({ texto: t, updatedAt: Date.now() }) }); ENC[b] = t; } catch (e){ await guardarLocal(b, t, e.message); } }
+          else await DB.guardarVer(b, n + 1, t);
+        }
+        kp.forEach(b => PT[b] = DP[b].slice()); PT0 = clon(PT); refrescarV(); ok += kp.length;
+      } catch (e){ toast(`No se pudieron guardar las partes (${e.message}). Siguen pendientes.`); bien = false; }
+    }
+    contar(); actualizar();
+    if (bien){ ver('Plan'); toast(`${ok} cambio${ok === 1 ? '' : 's'} guardado${ok === 1 ? '' : 's'} en la nube ☁️`); } else abrirConf();
+  };
+  V.append(why, h('div', { className: 'btns' }, bOk, h('button', { className: 'btn', textContent: '← Volver', onclick: () => ver('Plan') })));
+  val();
+}
+
+// ---- Pantalla 🔁 Partes (Mercurio y Venus): el informe original arriba y un cuadro por aparición ----
+function pantallaPartes(){
+  const V = $('#vLst'), g = {}; V.innerHTML = ''; ver('Lst');
+  V.append(h('div', { className: 'btns' }, h('button', { className: 'btn', textContent: '← Volver a la planilla', onclick: () => ver('Plan') })));
+  P.instrucciones.filter(i => i.v).sort((a, b) => a.desde.localeCompare(b.desde)).forEach(i => (g[i.clave_nube] ||= []).push(i));
+  let n = 0;
+  Object.keys(g).forEach(b => {
+    const os = g[b]; if (!os.some(i => !parteTxt(i))) return; n++;
+    const card = h('div', { className: 'it' }, h('div', { className: 't', textContent: `${os[0].astro} · Casa ${os[0].casa} · ${os[0].signo}` }),
+      h('div', { className: 's', textContent: `${b} · aparece ${os.length} veces · ${os.filter(i => parteTxt(i)).length} partes completas` }));
+    card.append(h('details', { open: true }, h('summary', { textContent: 'Informe original (para copiar)' }), h('div', { className: 'rv', textContent: ENC[b] || 'No hay informe original en la nube.' })));
+    os.forEach(i => {
+      const sobra = i.parte > i.maxp, ta = h('textarea', { value: parteRaw(i), disabled: sobra });
+      ta.oninput = () => { setParte(i, ta.value); refrescarV(); actualizar(); };
+      card.append(h('div', { className: 's', textContent: `Parte ${i.parte} · ${rango(i)}` + (sobra ? ` · supera el máximo de ${i.maxp} partes (subilo en ☰ → Partes)` : '') }), ta);
+      if (!sobra) card.append(h('button', { className: 'chip', textContent: 'Copiar el original acá', onclick: () => { ta.value = ENC[b] || ''; ta.oninput(); } }));
+    });
+    V.append(card);
+  });
+  if (!n) V.append(h('p', { className: 'nota ok', textContent: 'No falta ninguna parte ✅' }));
+}
+$('#bpar').onclick = pantallaPartes;
+$('#brev').onclick = () => pantallaRev();
+$('#bgua').onclick = abrirConf;
+
+function dibujar(){
+  const L = $('#lista'); L.innerHTML = ''; R = {}; VR = [];
+  P.instrucciones.forEach(i => {
+    if ((i.tipo === 'seccion' && i.titulo) || i.tipo === 'mes') L.append(h('h2', { textContent: i.titulo }));
+    if (i.tipo === 'aspecto_largo') L.append(h('div', { className: 'asp', textContent: `${rango(i)} · ${i.astro} ${ASP[i.aspecto] || i.aspecto} ${i.con} (${i.origen})` }));
+    if (!i.campo) return;
+    const base = i.accion === 'rellenar_con_base';
+    const titulo = i.tipo === 'tendencia_mes' ? 'Tendencia general del mes' : i.tipo === 'seccion' ? i.titulo
+      : i.tipo === 'tramo_signo' ? `↳ ${i.signo} · ${rango(i)}` : `${i.astro} · casa ${i.casa} · ${i.signo} · ${rango(i)}` + (i.maxp > 1 ? ' · parte ' + i.parte : '');
+    const e = { i, card: h('div', { className: 'it' }), sub: h('div', { className: 's' }), ta: h('textarea') };
+    e.ta.value = T[i.campo] || '';
+    e.ta.oninput = () => { if (base && i.v){ setParte(i, e.ta.value); pintarV(e); } else if (base) sync(claveNube(i), e.ta.value, e.ta); else T[i.campo] = e.ta.value; actualizar(); };
+    e.card.append(h('div', { className: 't', textContent: titulo }), e.sub, e.ta);
+    if (base && i.v){ e.ta.value = parteRaw(i); e.ta.disabled = i.parte > i.maxp; VR.push(e); pintarV(e); }
+    else if (base){ (R[claveNube(i)] ||= []).push(e); pintar(e); }
+    else e.sub.textContent = '✍ para escribir a mano' + (i.tema ? ' · ' + i.tema : '');
+    L.append(e.card);
+  });
+}
+
+// ---- Descargas ----
+function bajar(blob, nombre){ const a = h('a', { href: URL.createObjectURL(blob), download: nombre }); document.body.append(a); a.click(); a.remove(); }
+const seguir = () => { const v = vacios(), nv = P.instrucciones.filter(i => i.v && !parteTxt(i)).length; return (!v.length && !nv) || confirm(`Todavía hay ${v.length} informes y ${nv} partes sin completar (esos campos saldrán vacíos).\n\n¿Descargar igual?`); };
+$('#bjson').onclick = () => seguir() && bajar(new Blob([JSON.stringify({ ...P, rellenos: T }, null, 1)], { type: 'application/json' }), `planilla_rellenada_${P.informe?.inicio || ''}.json`);
+
+const enc = new TextEncoder();
+const CRC = (() => { const t = []; for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = d => { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(arch){
+  const parts = [], cen = []; let off = 0;
+  for (const f of arch){
+    const nm = enc.encode(f.name), crc = crc32(f.data), n = f.data.length, lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(12, 33, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, n, true); lh.setUint32(22, n, true); lh.setUint16(26, nm.length, true);
+    parts.push(new Uint8Array(lh.buffer), nm, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(14, 33, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, n, true); ch.setUint32(24, n, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    cen.push(new Uint8Array(ch.buffer), nm); off += 30 + nm.length + n;
+  }
+  const sz = cen.reduce((a, b) => a + b.length, 0), fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0, 0x06054b50, true); fin.setUint16(8, arch.length, true); fin.setUint16(10, arch.length, true); fin.setUint32(12, sz, true); fin.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(fin.buffer)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const par = (t, o = {}) => `<w:p><w:r><w:rPr>${o.b ? '<w:b/>' : ''}${o.g ? '<w:color w:val="777777"/>' : ''}${o.sz ? `<w:sz w:val="${o.sz}"/>` : ''}</w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r></w:p>`;
+$('#bdoc').onclick = () => {
+  if (!seguir()) return;
+  const inf = P.informe || {};
+  let c = par(`Planilla · ${fch(inf.inicio)} → ${fch(inf.fin)}`, { b: 1, sz: 36 }) + par(inf.natal ? 'Carta: ' + inf.natal : '', { g: 1 });
+  P.instrucciones.forEach(i => {
+    if (i.tipo === 'seccion' || i.tipo === 'mes') c += par('') + par(i.titulo, { b: 1, sz: 30 });
+    else if (i.tipo === 'aspecto_largo') c += par(`${rango(i)} · ${i.astro} ${ASP[i.aspecto] || i.aspecto} ${i.con} (${i.origen})`, { g: 1 });
+    else if (i.campo){
+      const t = i.tipo === 'tendencia_mes' ? 'Tendencia general del mes' : i.tipo === 'tramo_signo' ? `${i.signo} · ${rango(i)}` : `${i.astro} · casa ${i.casa} · ${i.signo} · ${rango(i)}` + (i.maxp > 1 ? ' · parte ' + i.parte : '');
+      if (i.tipo !== 'seccion') c += par('') + par(t, { b: 1, sz: 24 });
+      (T[i.campo] || '').split('\n').forEach(l => { if (l.trim() || i.tipo === 'seccion') c += par(l); });
+    }
+  });
+  const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  bajar(zip([
+    { name: '[Content_Types].xml', data: enc.encode(H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>') },
+    { name: '_rels/.rels', data: enc.encode(H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>') },
+    { name: 'word/document.xml', data: enc.encode(H + `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${c}</w:body></w:document>`) }
+  ]), `planilla_rellenada_${inf.inicio || ''}.docx`);
+};
+</script>
+</body>
+</html>

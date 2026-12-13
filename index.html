@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12131f">
+<link rel="manifest" href="manifest.json">
+<title>Olenka</title>
+<style>
+html,body{height:100%;margin:0;background:#12131f}
+body{display:flex;flex-direction:column}
+iframe{flex:1;border:0;width:100%;display:none;background:#12131f}
+iframe.on{display:block}
+nav{display:flex;background:#1c1e30;border-top:1px solid #2f3350}
+nav button{flex:1;padding:14px 6px;border:0;border-top:2px solid transparent;background:none;color:#9a9cb8;font-size:15px}
+nav button.on{color:#e0b24a;font-weight:700;border-top-color:#e0b24a}
+</style></head><body>
+<iframe id="f0" src="informes.html"></iframe>
+<iframe id="f1" src="rellenar.html"></iframe>
+<nav><button data-i="0">📚 Informes</button><button data-i="1">📝 Rellenar planilla</button></nav>
+<script>
+const bs=[...document.querySelectorAll('nav button')];
+function ir(i){bs.forEach((b,n)=>b.classList.toggle('on',n==i));[0,1].forEach(n=>document.getElementById('f'+n).classList.toggle('on',n==i));try{localStorage.setItem('tab_olenka',i)}catch{}}
+bs.forEach(b=>b.onclick=()=>ir(+b.dataset.i));
+ir(+(localStorage.getItem('tab_olenka')||0));
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>

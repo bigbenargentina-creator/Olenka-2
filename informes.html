@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mis Informes Astrológicos</title>
+<style>
+:root{--bg:#12131f;--card:#1c1e30;--card2:#25283f;--fg:#ecebf5;--mut:#9a9cb8;--ac:#e0b24a;--bd:#2f3350;--ok:#22c55e;--warn:#f59e0b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--bd);min-height:60px}
+.ib{width:44px;height:44px;border:0;border-radius:12px;background:var(--card2);color:var(--ac);font-size:22px;cursor:pointer;flex:none}
+#back[hidden]{display:none}
+.titles{flex:1;min-width:0}
+#title{font-size:17px;font-weight:700;margin:0;line-height:1.2;overflow-wrap:anywhere}
+#sub{font-size:13px;color:var(--mut);margin:2px 0 0}
+.est{flex:none;max-width:42%;border:1px solid var(--bd);border-radius:20px;background:var(--card2);color:var(--mut);font-size:13px;padding:8px 12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.est.ok{color:var(--ok);border-color:var(--ok)}
+.est.mal{color:var(--warn);border-color:var(--warn)}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.2s;z-index:9}
+#overlay.open{opacity:1;pointer-events:auto}
+nav{position:fixed;top:0;left:0;bottom:0;width:270px;max-width:82%;background:var(--card);transform:translateX(-100%);transition:.25s;z-index:10;padding:16px 0}
+nav.open{transform:none}
+nav h2{margin:0 16px 10px;font-size:16px;color:var(--ac)}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;padding:15px 16px;font-size:16px;color:var(--fg);cursor:pointer}
+nav button:active{background:var(--card2)}
+main{padding:12px 14px 30px;max-width:720px;margin:0 auto}
+.list{display:flex;flex-direction:column;gap:8px;min-height:calc(100dvh - 110px)}
+.row{display:flex;gap:8px;flex:1;min-height:50px}
+.big{flex:1;display:flex;align-items:center;gap:12px;padding:8px 16px;border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--fg);font-size:18px;text-align:left;cursor:pointer}
+.big:active{background:var(--card2)}
+.big .g{color:var(--ac);font-size:22px;width:28px;text-align:center;flex:none}
+.big .n{flex:1;min-width:0}
+.big .d{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.dl{width:58px;border:1px solid var(--bd);border-radius:14px;background:var(--card2);color:var(--ac);font-size:24px;cursor:pointer}
+.dl:active{background:var(--ac);color:#12131f}
+textarea{width:100%;min-height:52vh;padding:14px;border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--fg);font:inherit;font-size:16px;line-height:1.5;resize:vertical}
+.btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{flex:1;min-width:120px;padding:14px;border:1px solid var(--bd);border-radius:12px;background:var(--card2);color:var(--fg);font-size:16px;cursor:pointer}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#12131f;font-weight:700}
+.btn:disabled{opacity:.5}
+.campo{width:100%;padding:14px;margin:4px 0 14px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--fg);font-size:16px}
+label{color:var(--mut);font-size:14px}
+h3{margin:18px 0 6px;font-size:16px;color:var(--ac)}
+.nota{color:var(--mut);font-size:14px;line-height:1.45;margin:10px 0}
+.err{color:var(--warn)}
+pre.code{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.item{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin:6px 0;font-size:14px}
+.item.omit{opacity:.7}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:20;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <button class="ib" id="menu" aria-label="Menú">☰</button>
+  <button class="ib" id="back" aria-label="Volver" hidden>←</button>
+  <div class="titles"><h1 id="title">Astros</h1><p id="sub"></p></div>
+  <button class="est" id="est" aria-label="Estado de la conexión"></button>
+</header>
+<div id="overlay"></div>
+<nav id="nav">
+  <h2>Mis Informes</h2>
+  <button data-go="nube">☁ Nube</button>
+  <button data-go="traer">⇩ Traer de temporal</button>
+  <button data-go="respaldo">⬇ Descargar respaldo</button>
+  <button data-go="prep">🧩 Abrir preparador</button>
+</nav>
+<main id="view"></main>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+function el(tag, props = {}, ...kids){ const e = document.createElement(tag); Object.assign(e, props); kids.flat().forEach(k => k != null && e.append(k)); return e; }
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3600); }
+const fecha = t => t ? new Date(t).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+
+// ---------- Datos ----------
+const ASTROS = [
+  ["sol","Sol","☉"],["luna","Luna","☽"],["mercurio","Mercurio","☿"],["venus","Venus","♀"],
+  ["marte","Marte","♂"],["jupiter","Júpiter","♃"],["saturno","Saturno","♄"],["urano","Urano","♅"],
+  ["neptuno","Neptuno","♆"],["pluton","Plutón","♇"],
+  ["ceres","Ceres","⚳"],["juno","Juno","⚵"],["vesta","Vesta","⚶"],["palas","Palas","⚴"],["hygiea","Hygiea","⚕"],
+  ["nodo-norte","Nodo Norte","☊"],["nodo-sur","Nodo Sur","☋"],
+  ["lilith","Lilith (Apogeo)","⚸"],["selene","Selene (Perigeo)","●"]
+];
+const SIGNOS = [
+  ["aries","Aries","♈"],["tauro","Tauro","♉"],["geminis","Géminis","♊"],["cancer","Cáncer","♋"],
+  ["leo","Leo","♌"],["virgo","Virgo","♍"],["libra","Libra","♎"],["escorpio","Escorpio","♏"],
+  ["sagitario","Sagitario","♐"],["capricornio","Capricornio","♑"],["acuario","Acuario","♒"],["piscis","Piscis","♓"]
+];
+const signoDeCasa = (asc, casa) => SIGNOS[(asc + casa - 1) % 12];
+// Clave de cada informe: astro-signo-casa (ej: mercurio-capricornio-11)
+const clave = (astro, asc, casa) => `${ASTROS[astro][0]}-${signoDeCasa(asc, casa)[0]}-${casa}`;
+
+// ---------- Lo único que se guarda en el dispositivo: direcciones y contraseñas ----------
+const D_INF = 'https://informes-astro.astro05052026.workers.dev';
+const D_TMP = 'https://workertemporal.astro05052026.workers.dev';
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+function cfgInf(){ const c = lsGet('cfg_informes'); if (c) return c; const o = lsGet('cfg_nube'); return { url: (o && o.url) || D_INF, token: (o && o.token) || '' }; }
+function cfgTmp(){ return lsGet('cfg_temporal') || { url: D_TMP, token: '' }; }
+
+// ---------- Hablar con la nube ----------
+async function llamar(cfg, ruta, opts = {}){
+  if (!cfg.url || !cfg.token){ const e = new Error('falta cargar la dirección y la contraseña (☰ → Nube)'); e.code = -1; throw e; }
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), opts.espera || 15000);
+  let r;
+  try {
+    r = await fetch(cfg.url.replace(/\/$/, '') + ruta, { method: opts.method || 'GET', body: opts.body, signal: ctl.signal,
+      headers: { 'Authorization': 'Bearer ' + cfg.token, 'Content-Type': 'application/json' } });
+  } catch (err){
+    clearTimeout(t);
+    const e = new Error(err.name === 'AbortError' ? 'la nube no responde (tardó demasiado)'
+      : navigator.onLine === false ? 'el celular no tiene internet'
+      : 'la nube no respondió bien (falla momentánea o límite de Cloudflare)');
+    e.code = 0; e.corto = err.name === 'AbortError' ? 'Sin respuesta' : navigator.onLine === false ? 'Sin internet' : 'Falla de la nube'; throw e;
+  }
+  clearTimeout(t);
+  if (r.status === 401){ const e = new Error('la contraseña no coincide'); e.code = 401; e.corto = 'Contraseña'; throw e; }
+  if (!r.ok){ const e = new Error('error ' + r.status); e.code = r.status; e.corto = 'Error ' + r.status; throw e; }
+  return r.status === 204 ? null : r.json();
+}
+
+// Indicador de conexión (con el motivo real)
+let est = { ok: null, motivo: '', corto: '' };
+function pintarEst(){
+  const b = $('#est');
+  b.className = 'est' + (est.ok === null ? '' : est.ok ? ' ok' : ' mal');
+  b.textContent = est.ok === null ? '…' : est.ok ? '🌐 Web' : '⚠ ' + (est.corto || 'Sin conexión');
+  b.title = est.ok ? 'Conectado a la nube' : est.motivo;
+}
+function setEst(ok, e){ est = ok ? { ok: true, motivo: '', corto: '' } : { ok: false, motivo: e.message, corto: e.corto || (e.code === -1 ? 'Falta la clave' : 'Error') }; pintarEst(); }
+async function inf(ruta, opts){
+  try { const r = await llamar(cfgInf(), ruta, opts); setEst(true); return r; }
+  catch (e){ if (e.code === 404 || e.code === 405) setEst(true); else setEst(false, e); throw e; }
+}
+
+// Leer un informe. Con el Worker mejorado se pide uno solo; con el Worker simple se pide la lista
+// y se guarda SOLO en la memoria de esta sesión (nada queda en el dispositivo).
+let modoUno = null, listaCache = null, listaProm = null;
+const invalidar = () => { listaCache = null; };
+async function leerUno(k){
+  if (modoUno !== false){
+    try { const r = await inf('/informes/' + k); modoUno = true; return r; }
+    catch (e){ if (e.code === 404){ modoUno = true; return null; } if (e.code === 405) modoUno = false; else throw e; }
+  }
+  if (!listaCache){
+    // una sola descarga de la lista aunque se pidan varios informes a la vez
+    if (!listaProm) listaProm = inf('/informes', { espera: 60000 }).then(l => { listaCache = l; if (Object.keys(l).length >= 1000) toast('Aviso: la nube devuelve como máximo 1000 informes. Mirá ☰ → Nube para actualizar el Worker.'); return l; }).finally(() => { listaProm = null; });
+    await listaProm;
+  }
+  return listaCache[k] || null;
+}
+async function probar(){
+  est = { ok: null, motivo: '', corto: '' }; pintarEst();
+  try { await inf('/informes/prueba-conexion'); } catch (e){ if (e.code === 404) modoUno = true; else if (e.code === 405) modoUno = false; }
+  return est.ok;
+}
+
+// ---------- Estado y navegación ----------
+// 0 nube · 1 astros · 2 ascendentes · 3 casas · 4 informe · 5 traer de temporal (lista) · 6 traer (vista previa)
+const PADRE = { 0: 1, 2: 1, 3: 2, 4: 3, 5: 1, 6: 5 };
+let st = { pantalla: 1, astro: null, asc: null, casa: null, borrador: null };
+let ta = null, orig = '', rid = 0;
+const sucio = () => st.pantalla === 4 && ta && ta.value !== orig;
+const salirOk = () => !sucio() || confirm('Tenés cambios sin guardar. ¿Salir y descartarlos?');
+function ir(p){ st.pantalla = p; dibujar(); window.scrollTo(0, 0); }
+function inicio(){ st = { pantalla: 1, astro: null, asc: null, casa: null, borrador: null }; dibujar(); window.scrollTo(0, 0); }
+function setHead(t, s){ $('#title').textContent = t; $('#sub').textContent = s || ''; $('#back').hidden = st.pantalla === 1; }
+$('#back').onclick = () => { if (salirOk()) ir(PADRE[st.pantalla] || 1); };
+$('#est').onclick = async () => { await probar(); toast(est.ok ? 'Conectado a la nube' : 'Sin conexión: ' + est.motivo); };
+const menu = abrir => { $('#nav').classList.toggle('open', abrir); $('#overlay').classList.toggle('open', abrir); };
+$('#menu').onclick = () => menu(!$('#nav').classList.contains('open'));
+$('#overlay').onclick = () => menu(false);
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  menu(false); if (!salirOk()) return;
+  const g = b.dataset.go;
+  if (g === 'nube') ir(0); else if (g === 'traer') ir(5); else if (g === 'respaldo') respaldo();
+  else if (g === 'prep') window.open(cfgTmp().url.replace(/\/$/, '') + '/preparador', '_blank');
+});
+
+function dibujar(){
+  rid++; ta = null;
+  const v = $('#view'); v.innerHTML = '';
+  ({ 0: pantallaNube, 1: pantallaAstros, 2: pantallaAscendentes, 3: pantallaCasas, 4: pantallaInforme, 5: pantallaTraer, 6: pantallaPrevia })[st.pantalla](v);
+}
+function errorBloque(v, e, reintentar){
+  v.append(el('p', { className: 'nota err', textContent: 'No se pudo completar: ' + e.message + '.' }),
+    el('div', { className: 'btns' }, el('button', { className: 'btn', textContent: '↻ Reintentar', onclick: reintentar })));
+}
+
+// Pantalla 1: astros
+function pantallaAstros(v){
+  setHead('Astros', 'Elegí un astro');
+  const l = el('div', { className: 'list' });
+  ASTROS.forEach((a, i) => l.append(el('div', { className: 'row' },
+    el('button', { className: 'big', onclick: () => { st.astro = i; ir(2); } },
+      el('span', { className: 'g', textContent: a[2] }), el('span', { className: 'n', textContent: a[1] })))));
+  v.append(l);
+}
+// Pantalla 2: ascendentes (con descarga Word)
+function pantallaAscendentes(v){
+  setHead(ASTROS[st.astro][1], 'Elegí el ascendente');
+  const l = el('div', { className: 'list' });
+  SIGNOS.forEach((s, i) => l.append(el('div', { className: 'row' },
+    el('button', { className: 'big', onclick: () => { st.asc = i; ir(3); } },
+      el('span', { className: 'g', textContent: s[2] }), el('span', { className: 'n', textContent: s[1] })),
+    el('button', { className: 'dl', title: 'Descargar informe completo (Word)', textContent: '⬇️', onclick: () => descargarWord(st.astro, i) }))));
+  v.append(l);
+}
+// Pantalla 3: casas
+function pantallaCasas(v){
+  setHead(ASTROS[st.astro][1], 'Ascendente ' + SIGNOS[st.asc][1]);
+  const l = el('div', { className: 'list' });
+  for (let c = 1; c <= 12; c++){
+    const s = signoDeCasa(st.asc, c);
+    l.append(el('div', { className: 'row' }, el('button', { className: 'big', onclick: () => { st.casa = c; ir(4); } },
+      el('span', { className: 'g', textContent: s[2] }), el('span', { className: 'n', textContent: `Casa ${c} · ${s[1]}` }))));
+  }
+  v.append(l);
+}
+// Pantalla 4: informe (se trae de la nube; si no se puede traer, no se puede editar)
+async function pantallaInforme(v){
+  const k = clave(st.astro, st.asc, st.casa), s = signoDeCasa(st.asc, st.casa), mi = rid;
+  setHead(`${ASTROS[st.astro][1]} · Casa ${st.casa} · ${s[1]}`, 'Ascendente ' + SIGNOS[st.asc][1]);
+  v.append(el('p', { className: 'nota', textContent: 'Trayendo el informe de la nube…' }));
+  let item;
+  try { item = await leerUno(k); } catch (e){ if (mi !== rid) return; v.innerHTML = ''; return errorBloque(v, e, () => dibujar()); }
+  if (mi !== rid) return;
+  v.innerHTML = ''; orig = item ? item.texto : '';
+  ta = el('textarea', { placeholder: 'Escribí aquí tu informe', value: orig });
+  const bG = el('button', { className: 'btn pri', textContent: '💾 Guardar', onclick: async () => {
+    bG.disabled = true;
+    try {
+      if (ta.value.trim()){
+        const it = { texto: ta.value, updatedAt: Date.now() };
+        await inf('/informes/' + k, { method: 'PUT', body: JSON.stringify(it) }); if (listaCache) listaCache[k] = it;
+      } else { await inf('/informes/' + k, { method: 'DELETE' }); if (listaCache) delete listaCache[k]; }
+      toast('Informe guardado ☁️'); inicio();
+    } catch (e){ bG.disabled = false; toast('No se pudo guardar (' + e.message + '). Tu texto sigue acá.'); }
+  } });
+  const bC = el('button', { className: 'btn', textContent: '📋 Copiar texto', onclick: async () => {
+    if (!ta.value.trim()) return toast('No hay texto para copiar');
+    try { await navigator.clipboard.writeText(ta.value); } catch { ta.select(); document.execCommand('copy'); }
+    toast('Texto copiado');
+  } });
+  v.append(ta, el('div', { className: 'btns' }, bG, bC));
+  if (!orig) setTimeout(() => ta.focus(), 50);
+}
+
+// Pantalla 0: nube (direcciones y contraseñas)
+function pantallaNube(v){
+  setHead('Nube', 'Direcciones y contraseñas');
+  const ci = cfgInf(), ct = cfgTmp();
+  const u1 = el('input', { className: 'campo', value: ci.url, placeholder: 'https://…workers.dev' });
+  const t1 = el('input', { className: 'campo', type: 'password', value: ci.token, placeholder: 'Contraseña de informes' });
+  const u2 = el('input', { className: 'campo', value: ct.url, placeholder: 'https://…workers.dev' });
+  const t2 = el('input', { className: 'campo', type: 'password', value: ct.token, placeholder: 'Contraseña de temporal' });
+  const r1 = el('p', { className: 'nota' }), r2 = el('p', { className: 'nota' }), aviso = el('div');
+  v.append(
+    el('p', { className: 'nota', textContent: 'Esta app no guarda informes en el dispositivo: todo vive en la nube. Acá solo se recuerdan estas direcciones y contraseñas.' }),
+    el('h3', { textContent: 'Informes (base principal)' }), el('label', { textContent: 'Dirección' }), u1, el('label', { textContent: 'Contraseña' }), t1, r1,
+    el('h3', { textContent: 'Temporal (carga masiva)' }), el('label', { textContent: 'Dirección' }), u2, el('label', { textContent: 'Contraseña' }), t2, r2,
+    el('div', { className: 'btns' }, el('button', { className: 'btn pri', textContent: '🔄 Guardar y probar', onclick: async () => {
+      lsSet('cfg_informes', { url: u1.value.trim(), token: t1.value.trim() });
+      lsSet('cfg_temporal', { url: u2.value.trim(), token: t2.value.trim() });
+      r1.className = r2.className = 'nota'; r1.textContent = r2.textContent = 'Probando…'; aviso.innerHTML = '';
+      await probar();
+      r1.textContent = est.ok ? 'Informes: conectado ✅' : 'Informes: ⚠ ' + est.motivo; r1.className = 'nota' + (est.ok ? '' : ' err');
+      try { await llamar(cfgTmp(), '/borradores'); r2.textContent = 'Temporal: conectado ✅'; }
+      catch (e){ r2.textContent = 'Temporal: ⚠ ' + e.message; r2.className = 'nota err'; }
+      if (est.ok && modoUno === false) notaWorker(aviso);
+    } })), aviso);
+  if (modoUno === false) notaWorker(aviso);
+}
+function notaWorker(box){
+  const code = "if (clave && req.method === 'GET') {\n  const v = await env.INFORMES.get('i:' + clave, 'json');\n  return v ? json(v) : json({ error: 'No encontrado' }, 404);\n}\n";
+  box.innerHTML = '';
+  box.append(el('h3', { textContent: 'Opcional: hacer la app más liviana' }),
+    el('p', { className: 'nota', textContent: 'Tu Worker de informes es la versión simple: para abrir un informe la app trae la lista completa (y puede devolver como máximo 1000). Con 5 líneas más, trae solo el que abrís. En Cloudflare → informes-astro → Edit code, buscá la línea  if (clave && req.method === \'PUT\') {  y pegá esto justo ANTES de ella:' }),
+    el('pre', { className: 'code', textContent: code }),
+    el('div', { className: 'btns' }, el('button', { className: 'btn', textContent: '📋 Copiar estas líneas', onclick: async () => { try { await navigator.clipboard.writeText(code); toast('Copiado'); } catch { toast('No se pudo copiar: seleccioná el texto a mano'); } } })));
+}
+
+// Pantalla 5: traer de temporal (lista de borradores)
+async function pantallaTraer(v){
+  setHead('Traer de temporal', 'Elegí un borrador'); const mi = rid;
+  v.append(el('p', { className: 'nota', textContent: 'Buscando borradores…' }));
+  let lista;
+  try { lista = await llamar(cfgTmp(), '/borradores'); } catch (e){ if (mi !== rid) return; v.innerHTML = ''; return errorBloque(v, e, () => dibujar()); }
+  if (mi !== rid) return; v.innerHTML = '';
+  if (!lista.length) return v.append(el('p', { className: 'nota', textContent: 'No hay borradores en temporal. Preparalos en 🧩 el preparador y marcalos como «Listo para importar».' }));
+  const l = el('div', { className: 'list' });
+  lista.forEach(b => l.append(el('div', { className: 'row' }, el('button', { className: 'big', onclick: () => { st.borrador = b; ir(6); } },
+    el('span', { className: 'g', textContent: '📄' }), el('span', { className: 'n' }, b.nombre, el('span', { className: 'd', textContent: fecha(b.updatedAt) }))))));
+  v.append(l);
+}
+// Pantalla 6: vista previa antes de importar (nunca pisa un informe que ya tiene texto)
+async function pantallaPrevia(v){
+  const b = st.borrador, mi = rid;
+  setHead(b.nombre, 'Vista previa'); v.append(el('p', { className: 'nota', textContent: 'Comparando con tus informes…' }));
+  try {
+    const d = await llamar(cfgTmp(), '/borradores/' + b.id), c = d.contenido || {};
+    if (!c.informes || !c.listo){ if (mi !== rid) return; v.innerHTML = ''; return v.append(el('p', { className: 'nota err', textContent: 'Este borrador no está marcado como «Listo para importar» (o tiene bloques sin corregir). Abrilo en el preparador, revisalo y marcalo.' })); }
+    const keys = Object.keys(c.informes).filter(k => /^[a-z0-9-]{1,80}$/.test(k));
+    invalidar();
+    const ya = []; if (keys.length) ya.push(await leerUno(keys[0]));
+    ya.push(...await Promise.all(keys.slice(1).map(k => leerUno(k))));
+    if (mi !== rid) return; v.innerHTML = '';
+    const nuevos = keys.filter((k, i) => !ya[i]), omit = keys.filter((k, i) => ya[i]);
+    v.append(el('p', { className: 'nota', textContent: `Se cargarán ${nuevos.length} informe${nuevos.length === 1 ? '' : 's'} nuevo${nuevos.length === 1 ? '' : 's'}. Se omiten ${omit.length} porque ya tienen texto (no se pisan).` }));
+    keys.forEach((k, i) => v.append(el('div', { className: 'item' + (ya[i] ? ' omit' : '') }, (ya[i] ? '⏸ ya tiene texto · ' : '✓ nuevo · ') + k + ' — ' + c.informes[k].replace(/\s+/g, ' ').slice(0, 60) + '…')));
+    const bI = el('button', { className: 'btn pri', textContent: `Importar ${nuevos.length} informe${nuevos.length === 1 ? '' : 's'}`, disabled: !nuevos.length, onclick: async () => {
+      bI.disabled = true; invalidar(); let ok = 0, falla = 0, omitidos = omit.length, err = '';
+      for (const k of nuevos){
+        try {
+          if (await leerUno(k)){ omitidos++; continue; }
+          const it = { texto: c.informes[k], updatedAt: Date.now() };
+          await inf('/informes/' + k, { method: 'PUT', body: JSON.stringify(it) }); if (listaCache) listaCache[k] = it; ok++;
+        } catch (e){ falla++; err = e.message; }
+      }
+      if (falla){ bI.disabled = false; return toast(`Se importaron ${ok}; fallaron ${falla} (${err}). El borrador sigue en temporal.`); }
+      let borrado = false;
+      if (!omitidos){ try { await llamar(cfgTmp(), '/borradores/' + b.id, { method: 'DELETE' }); borrado = true; } catch {} }
+      toast(`Importados ${ok}` + (omitidos ? ` · omitidos ${omitidos} (ya tenían texto)` : '') + (borrado ? ' · borrador eliminado de temporal' : ' · el borrador queda en temporal'));
+      inicio();
+    } });
+    v.append(el('div', { className: 'btns' }, bI));
+  } catch (e){ if (mi !== rid) return; v.innerHTML = ''; errorBloque(v, e, () => dibujar()); }
+}
+
+// ---------- Respaldo bajo demanda (se arma en memoria, se descarga y no queda nada en la app) ----------
+function bajarBlob(blob, nombre){
+  const a = el('a', { href: URL.createObjectURL(blob), download: nombre });
+  document.body.append(a); a.click(); a.remove();
+}
+async function respaldo(){
+  toast('Preparando respaldo…');
+  try {
+    const todo = await inf('/informes'), n = Object.keys(todo).length;
+    if (!n) return toast('No hay informes para respaldar');
+    const ahora = new Date();
+    bajarBlob(new Blob([JSON.stringify({ app: 'informes-astro', version: 1, fecha: ahora.toISOString(), informes: todo })], { type: 'application/json' }), `respaldo-astro-${ahora.toISOString().slice(0, 10)}.json`);
+    toast(`Respaldo descargado: ${n} informes` + (n >= 1000 ? ' (la nube devuelve como máximo 1000: puede haber más sin incluir)' : '') + '. Es solo una copia de seguridad: la app no lo vuelve a leer.');
+  } catch (e){ toast('No se pudo armar el respaldo: ' + e.message); }
+}
+
+// ---------- Descarga Word (.docx) por ascendente, sin librerías externas ----------
+const enc = new TextEncoder();
+const CRC = (() => { const t = []; for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = d => { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(archivos){
+  const partes = [], central = []; let offset = 0;
+  for (const f of archivos){
+    const nombre = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(12, 33, true); lh.setUint32(14, crc, true); lh.setUint32(18, n, true); lh.setUint32(22, n, true); lh.setUint16(26, nombre.length, true);
+    partes.push(new Uint8Array(lh.buffer), nombre, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(14, 33, true); ch.setUint32(16, crc, true); ch.setUint32(20, n, true); ch.setUint32(24, n, true); ch.setUint16(28, nombre.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nombre);
+    offset += 30 + nombre.length + n;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0);
+  const fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0, 0x06054b50, true); fin.setUint16(8, archivos.length, true); fin.setUint16(10, archivos.length, true); fin.setUint32(12, cdSize, true); fin.setUint32(16, offset, true);
+  return new Blob([...partes, ...central, new Uint8Array(fin.buffer)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const parrafo = (t, o = {}) => `<w:p><w:r><w:rPr>${o.b ? '<w:b/>' : ''}${o.i ? '<w:i/><w:color w:val="888888"/>' : ''}${o.sz ? `<w:sz w:val="${o.sz}"/>` : ''}</w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r></w:p>`;
+async function descargarWord(astro, asc){
+  toast('Trayendo los 12 informes de la nube…');
+  let items;
+  try { items = await Promise.all(Array.from({ length: 12 }, (_, i) => leerUno(clave(astro, asc, i + 1)))); }
+  catch (e){ return toast('No se pudo armar el documento: ' + e.message); }
+  let cuerpo = parrafo(`${ASTROS[astro][1]} · Ascendente ${SIGNOS[asc][1]}`, { b: true, sz: 36 });
+  for (let c = 1; c <= 12; c++){
+    cuerpo += parrafo('') + parrafo(`Casa ${c} · ${signoDeCasa(asc, c)[1]}`, { b: true, sz: 28 });
+    const t = items[c - 1] ? items[c - 1].texto : '';
+    if (t.trim()) t.split('\n').forEach(l => cuerpo += parrafo(l)); else cuerpo += parrafo('Sin informe todavía', { i: true });
+  }
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  bajarBlob(zip([
+    { name: '[Content_Types].xml', data: enc.encode(H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>') },
+    { name: '_rels/.rels', data: enc.encode(H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>') },
+    { name: 'word/document.xml', data: enc.encode(H + `<w:document ${W}><w:body>${cuerpo}</w:body></w:document>`) }
+  ]), `${ASTROS[astro][1]} - Ascendente ${SIGNOS[asc][1]}.docx`);
+  toast('Descargando documento Word…');
+}
+
+// ---------- Arranque ----------
+pintarEst();
+if (!cfgInf().token){ st.pantalla = 0; dibujar(); toast('Cargá primero la contraseña de la nube'); }
+else { dibujar(); probar().then(ok => { if (!ok) toast('Sin conexión: ' + est.motivo); }); }
+</script>
+</body>
+</html>
